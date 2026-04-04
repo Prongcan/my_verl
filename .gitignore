@@ -1,3 +1,7 @@
+# Local weights / wheels (not committed)
+/models/
+/flash_attn-2.8.3+cu12torch2.8cxx11abiTRUE-cp310-cp310-linux_x86_64.whl
+
 **/*.pt
 **/checkpoints
 **/wget-log

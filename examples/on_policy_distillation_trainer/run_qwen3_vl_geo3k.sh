@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -xeuo pipefail
+export WANDB_ENTITY=personl
+# 指定使用 GPU 5 和 4
+export CUDA_VISIBLE_DEVICES=4,5
+export DATA_PATH=/data3/peirongcan/read_only/verl/data
+export MODEL_PATH=/data3/peirongcan/read_only/verl/models
 
 ############################ Quick Config ############################
 
@@ -21,7 +26,7 @@ USE_FUSED_KERNELS=True
 DISTILLATION_LOSS_MAX_CLAMP=10.0
 DISTILLATION_LOG_PROB_MIN_CLAMP=-10.0
 
-PROJECT_NAME='verl_on_policy_distillation_example_geo3k'
+PROJECT_NAME='VERL-On-Policy-Distillation-Geo3K'
 
 MAX_PROMPT=1024
 MAX_RESPONSE_LENGTH=2048
@@ -31,14 +36,14 @@ STUDENT_MICRO_BATCH_SIZE_PER_GPU=1
 STUDENT_MAX_TOKEN_LEN_PER_GPU=$(( STUDENT_MICRO_BATCH_SIZE_PER_GPU * (MAX_PROMPT + MAX_RESPONSE_LENGTH) ))
 USE_DYNAMIC_BSZ=False
 
-STUDENT_WORLD_SIZE=4
+STUDENT_WORLD_SIZE=2
 
-TEACHER_RESOURCE_POOL=True
-TEACHER_WORLD_SIZE=4
+TEACHER_RESOURCE_POOL=False
+TEACHER_WORLD_SIZE=2
 
 SP=1
 
-EXP_NAME="fsdp/student-${STUDENT_MODEL}/teacher-${TEACHER_MODEL}/loss-${DISTILLATION_LOSS_MODE}/pg-${USE_POLICY_GRADIENT}"
+EXP_NAME="Qwen3-VL-4B-2B-Baseline-$(date +%m%d_%H%M)"
 
 ENFORCE_EAGER=False # true for faster debugging
 
@@ -65,7 +70,7 @@ DATA=(
 )
 
 MODEL=(
-    actor_rollout_ref.model.path="${FAMILY}/${STUDENT_MODEL}"
+    actor_rollout_ref.model.path="${MODEL_PATH}/${FAMILY}/${STUDENT_MODEL}"
     actor_rollout_ref.model.enable_gradient_checkpointing=True
     actor_rollout_ref.model.use_remove_padding=True
     actor_rollout_ref.model.use_fused_kernels=$USE_FUSED_KERNELS
@@ -79,10 +84,10 @@ DISTILLATION=(
     distillation.teacher_model.enable_resource_pool=$TEACHER_RESOURCE_POOL
     distillation.teacher_model.n_gpus_per_node=$TEACHER_WORLD_SIZE
     distillation.teacher_model.nnodes=1
-    distillation.teacher_model.model_path="${FAMILY}/${TEACHER_MODEL}"
+    distillation.teacher_model.model_path="${MODEL_PATH}/${FAMILY}/${TEACHER_MODEL}"
     distillation.teacher_model.inference.tensor_model_parallel_size=1
     distillation.teacher_model.inference.name=$ROLLOUT_NAME
-    distillation.teacher_model.inference.gpu_memory_utilization=0.8
+    distillation.teacher_model.inference.gpu_memory_utilization=0.4
     distillation.teacher_model.inference.enforce_eager=$ENFORCE_EAGER
     distillation.teacher_model.inference.max_model_len=$MAX_NUM_TOKENS
     distillation.teacher_model.inference.max_num_batched_tokens=$MAX_NUM_TOKENS
@@ -113,7 +118,7 @@ ROLLOUT=(
     actor_rollout_ref.rollout.log_prob_use_dynamic_bsz=$USE_DYNAMIC_BSZ
     actor_rollout_ref.rollout.tensor_model_parallel_size=1
     actor_rollout_ref.rollout.name=$ROLLOUT_NAME
-    actor_rollout_ref.rollout.gpu_memory_utilization=0.8
+    actor_rollout_ref.rollout.gpu_memory_utilization=0.4
     actor_rollout_ref.rollout.calculate_log_probs=False
     actor_rollout_ref.rollout.max_model_len=$MAX_NUM_TOKENS
     actor_rollout_ref.rollout.max_num_batched_tokens=$MAX_NUM_TOKENS

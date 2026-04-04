@@ -201,8 +201,10 @@ def distillation_ppo_loss(
         return compute_topk_loss(config, distillation_config, data, student_logits, data_format)
 
     # Called as final policy loss
+    # 纯蒸馏策略损失
     distillation_loss_config = distillation_config.distillation_loss
     distill_loss, distill_metrics = distillation_loss(config, distillation_config, model_output, data)
+    # 用 GRPO 的 advantages 做的 任务奖励 PPO（workers/utils/losses.py 里标准 ppo_loss）
     policy_loss, policy_metrics = ppo_loss(config, model_output, data, dp_group)
     if not distillation_loss_config.use_task_rewards:
         policy_loss = 0.0
